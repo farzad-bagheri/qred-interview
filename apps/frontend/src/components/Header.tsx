@@ -21,7 +21,7 @@ export function Header({
           className="text-[30px] font-black tracking-[-0.09em]"
           aria-label="Qred home"
         >
-          qred<span className="text-[#b8e965]">.</span>
+          Qred<span className="text-[#b8e965]">.</span>
         </a>
         <div className="flex items-center gap-2 sm:gap-4">
           <span className="hidden text-sm font-medium text-[#68796e] sm:inline dark:text-[#a7b9ac]">

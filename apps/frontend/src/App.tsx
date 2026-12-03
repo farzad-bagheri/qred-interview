@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "./api/api";
 import type { Dashboard } from "./api/api.types";
@@ -9,6 +9,8 @@ import { Header } from "./components/Header";
 import { InvoiceBanner } from "./components/InvoiceBanner";
 import { SpendSection } from "./components/SpendSection";
 import { TransactionsSection } from "./components/TransactionsSection";
+import { useCompanies } from "./hooks/useCompanies";
+import { useDashboard } from "./hooks/useDashboard";
 import { useTheme } from "./hooks/useTheme";
 import type { Panel } from "./utils/types";
 
@@ -19,18 +21,11 @@ export function App() {
   const [showAll, setShowAll] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
 
-  const companiesQuery = useQuery({
-    queryKey: ["companies"],
-    queryFn: ({ signal }) => api.companies({ signal }),
-  });
+  const companiesQuery = useCompanies();
   const companies = companiesQuery.data ?? [];
   const companyId = selectedId ?? companies[0]?.id ?? null;
 
-  const dashboardQuery = useQuery({
-    queryKey: ["dashboard", companyId],
-    queryFn: ({ signal }) => api.dashboard(companyId as number, { signal }),
-    enabled: companyId !== null,
-  });
+  const dashboardQuery = useDashboard(companyId);
   const dashboard = dashboardQuery.data;
 
   const activation = useMutation({

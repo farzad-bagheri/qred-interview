@@ -1,8 +1,6 @@
 # Qred dashboard demo
 
-A responsive React and Express demo backed by PostgreSQL. All data is fictional;
-card activation changes only the local demo database. This app has no login or
-authorization and must not be exposed publicly or used with real financial data.
+A responsive React and Express demo backed by PostgreSQL, only for Qred interview and has no security or authentication features :)
 
 ## Requirements
 
@@ -22,7 +20,7 @@ authorization and must not be exposed publicly or used with real financial data.
    pnpm dev
    ```
 
-Open http://localhost:5173. Vite proxies `/api` to the backend on port 3000
+Open http://localhost:5173. Vite proxies `/api` to the backend on port 12434
 (or the configured `PORT`). The API listens only on localhost.
 PostgreSQL is available locally on port 5433. Seed data is loaded automatically
 when the database volume is first created and persists across restarts. Changing
@@ -54,7 +52,7 @@ running; `/api/ready` returns 503 when PostgreSQL is unavailable. After building
 proxy is for development only; production deployments need to route `/api` to
 the backend separately.
 
-Visit http://localhost:3000/api/docs/ for Swagger UI, or `/api/openapi.json`
+Visit http://localhost:12434/api/docs/ for Swagger UI, or `/api/openapi.json`
 for the generated OpenAPI document. The document is generated from `@openapi`
 comments in the backend route files; keep those comments updated when changing
 the API.
@@ -65,3 +63,38 @@ validation, services coordinate operations, and the repository accesses PostgreS
 Expected HTTP errors use `ApiError`; its message is sent to clients and must be
 safe to expose. Unexpected errors are logged and returned as a generic 500
 response. Database connection and query waits are limited to five seconds.
+
+## Design rationale
+
+- **Data model.** The demo stores one card and one invoice summary per company.
+  Transaction history lives in a separate table with a foreign key to the
+  company, so adding a transaction does not duplicate company or card details.
+  Money is stored and returned as integer to avoid floating-point rounding;
+  the UI formats it as SEK. The API returns only the card's last four digits.
+- **Response shape.** The company picker fetches only IDs and names. The
+  selected company's dashboard returns the invoice, card, spending summary and
+  transactions in one response, so the screen can render without separate
+  requests for each section. Transactions are sorted by date and ID for a
+  consistent newest-first order. Returning the full history keeps the small
+  demo simple and lets the UI expand the list without another request.
+- **API structure.** Card activation is a separate write from the dashboard
+  read. It sets an explicit active state rather than toggling it, so repeating
+  the request leaves the card active. The repository boundary also lets API
+  tests replace PostgreSQL with a test double.
+
+## What I'd explore next
+
+- **Larger histories.** Return a small transaction preview with the dashboard
+  and add a cursor-paginated history endpoint ordered by date and ID. Check
+  query plans with realistic data and add a matching index on
+  `(company_id, transaction_date DESC, id DESC)`.
+- **Production boundaries.** Require authentication and check company
+  membership and permissions on every read and write. Split cards and
+  invoices into their own tables if multiple cards or invoice history are
+  needed, and audit card-state changes.
+- **Database verification.** Add a PostgreSQL-backed CI smoke test that
+  initializes the schema from an empty database, loads a dashboard, and checks
+  that activating a demo card persists after a fresh read.
+- **Observability.** Add logging and metrics to track API usage, errors, and performance. 
+  Consider integrating with a monitoring system to detect anomalies and ensure the demo
+  behaves as expected under different scenarios.
